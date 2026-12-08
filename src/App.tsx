@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp } from './context/AppContext';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { DashboardView } from './components/dashboard/DashboardView';
 import { TeacherDiscoveryView } from './components/search/TeacherDiscoveryView';
 import { PortfolioView } from './components/portfolio/PortfolioView';
@@ -107,7 +108,7 @@ export const App: React.FC = () => {
 
       {/* Main canvas */}
       <main id="main-content" className="flex-1 w-full">
-        {renderView(currentTab)}
+        <ErrorBoundary>{renderView(currentTab)}</ErrorBoundary>
       </main>
 
       {/* Footer */}

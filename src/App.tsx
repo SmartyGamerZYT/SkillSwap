@@ -64,7 +64,7 @@ export const App: React.FC = () => {
           </button>
         </div>
 
-        <div className="max-w-3xl mx-auto text-center px-6 py-16 space-y-6">
+        <main className="max-w-3xl mx-auto text-center px-6 py-16 space-y-6">
           <span className="text-xs font-mono uppercase tracking-widest text-[#9e9ea0]">CAMPUS PEER EXCHANGE</span>
           <h1 className="font-display text-5xl sm:text-7xl uppercase text-white leading-none">
             LEARN FROM PEERS.<br />
@@ -81,11 +81,11 @@ export const App: React.FC = () => {
               Get Started with 50 Tokens →
             </button>
           </div>
-        </div>
+        </main>
 
-        <div className="p-6 border-t border-[#39393b] text-center text-xs text-[#707072] font-mono">
+        <footer className="p-6 border-t border-[#39393b] text-center text-xs text-[#707072] font-mono">
           DESIGN-AKTC EDITORIAL SYSTEM · UNIVERSITY CAMPUS NETWORK
-        </div>
+        </footer>
 
         {/* Auth Modal */}
         <AuthModal isOpen={true} onClose={() => setIsAuthModalOpen(false)} initialMode="register" />
@@ -95,11 +95,18 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#111111]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-[#111111] focus:text-white focus:px-4 focus:py-2 focus:rounded-full focus:text-xs focus:font-bold"
+      >
+        Skip to main content
+      </a>
+
       {/* Sticky header */}
       <Navbar />
 
       {/* Main canvas */}
-      <main className="flex-1 w-full">
+      <main id="main-content" className="flex-1 w-full">
         {renderView(currentTab)}
       </main>
 

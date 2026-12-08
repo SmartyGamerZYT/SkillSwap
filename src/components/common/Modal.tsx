@@ -50,11 +50,16 @@ export const Modal: React.FC<ModalProps> = ({
         onClick={onClose} 
       />
       
-      <div className={`relative w-full ${widthClasses} bg-canvas border border-hairline shadow-2xl p-6 sm:p-8 z-10 animate-in zoom-in-95 duration-150`}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-dialog-title"
+        className={`relative w-full ${widthClasses} bg-canvas border border-hairline shadow-2xl p-6 sm:p-8 z-10 animate-in zoom-in-95 duration-150`}
+      >
         {/* Header */}
         <div className="flex items-start justify-between gap-4 pb-4 border-b border-hairline">
           <div>
-            <h3 className="font-display text-2xl sm:text-3xl text-ink tracking-tight uppercase leading-none">
+            <h3 id="modal-dialog-title" className="font-display text-2xl sm:text-3xl text-ink tracking-tight uppercase leading-none">
               {title}
             </h3>
             {subtitle && (

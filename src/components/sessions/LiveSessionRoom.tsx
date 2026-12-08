@@ -2,19 +2,22 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { 
   Video, VideoOff, Mic, MicOff, Monitor, PhoneOff, 
-  Send, Code2, MessageSquare, Edit3, Square, 
-  Circle, Trash2, ShieldAlert, Star, CheckCircle2, Clock, Maximize2,
-  Users, AlertCircle, Smartphone, Moon, Activity, Eye, Zap, Sparkles,
-  PlusCircle, Radio
+  Send, Code2, Trash2, ShieldAlert, Clock,
+  Users, AlertCircle, Smartphone, Moon, Activity, Zap, Sparkles,
+  Radio, ArrowLeft, Calendar, CheckCircle2
 } from 'lucide-react';
 import { VisionDetectionState } from '../study/StudyTrackerView';
 import { LiveSession } from '../../types';
+
+type PeerConnectionState = 'waiting' | 'connecting' | 'connected';
 
 export const LiveSessionRoom: React.FC = () => {
   const { 
     currentUser, 
     allUsers,
     liveSessions, 
+    sessionRequests,
+    acceptSessionRequest,
     activeLiveSessionId, 
     setActiveLiveSessionId,
     completeLiveSession, 
@@ -27,9 +30,36 @@ export const LiveSessionRoom: React.FC = () => {
     setCurrentTab
   } = useApp();
 
+  // Lobby vs Active Call Gate (never auto-start camera on tab entry)
+  const [isInCall, setIsInCall] = useState(false);
+
+  // Upcoming / ongoing sessions and pending/accepted requests
+  const upcomingSessions = liveSessions.filter(s => s.status !== 'completed');
+  const requestedSessions = sessionRequests.filter(
+    r =>
+      r.status === 'pending_teacher' ||
+      r.status === 'pending_learner_counter' ||
+      r.status === 'pending_teacher_counter' ||
+      r.status === 'accepted'
+  );
+
   // Active Live Session Selection
-  const activeSession: LiveSession | undefined = liveSessions.find(s => s.id === activeLiveSessionId) || liveSessions[0];
-  const otherPeer = allUsers.find(u => u.id !== currentUser?.id);
+  const activeSession: LiveSession | undefined =
+    upcomingSessions.find(s => s.id === activeLiveSessionId) || upcomingSessions[0];
+
+  const otherPeerId = activeSession
+    ? currentUser?.id === activeSession.teacherId
+      ? activeSession.learnerId
+      : activeSession.teacherId
+    : undefined;
+  const otherPeer =
+    allUsers.find(u => u.id === otherPeerId) ||
+    allUsers.find(u => u.id !== currentUser?.id);
+  const otherPeerName = activeSession
+    ? currentUser?.id === activeSession.teacherId
+      ? activeSession.learnerName
+      : activeSession.teacherName
+    : otherPeer?.name || 'Peer Mentor';
 
   // Video & Audio MediaStream States
   const [isMicOn, setIsMicOn] = useState(true);
@@ -38,6 +68,8 @@ export const LiveSessionRoom: React.FC = () => {
   const [isScreenSharing, setIsScreenSharing] = useState(false);
   const [activeTabPanel, setActiveTabPanel] = useState<'whiteboard' | 'chat'>('whiteboard');
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [peerStatus, setPeerStatus] = useState<PeerConnectionState>('waiting');
+  const [hasRemoteStream, setHasRemoteStream] = useState(false);
 
   // Computer Vision in Video Call State
   const [isCvEnabled, setIsCvEnabled] = useState(true);
@@ -45,14 +77,17 @@ export const LiveSessionRoom: React.FC = () => {
   const [stressLevel, setStressLevel] = useState<'Normal' | 'Elevated' | 'High'>('Normal');
   const [phoneDetectedCount, setPhoneDetectedCount] = useState(0);
   const [drowsyDetectedCount, setDrowsyDetectedCount] = useState(0);
-  const [attentionIndex, setAttentionIndex] = useState(98);
+  const [, setAttentionIndex] = useState(98);
   const [cvNudge, setCvNudge] = useState('🟢 Both peers actively engaged in 1:1 collaborative session.');
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
+  const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
   const cvCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
+  const peerConnRef = useRef<RTCPeerConnection | null>(null);
+  const signalChannelRef = useRef<BroadcastChannel | null>(null);
 
-  // Timer: 60 minutes countdown
+  // Timer: elapsed seconds while in call
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   // In-session chat input
@@ -60,7 +95,7 @@ export const LiveSessionRoom: React.FC = () => {
   const [isCodeMode, setIsCodeMode] = useState(false);
 
   // Whiteboard drawing tool states
-  const [drawColor, setDrawColor] = useState<string>('#111111');
+  const [drawColor] = useState<string>('#111111');
   const [stickyText, setStickyText] = useState('');
 
   // Completion & Review Modal
@@ -73,10 +108,36 @@ export const LiveSessionRoom: React.FC = () => {
   const [disputeReason, setDisputeReason] = useState('');
   const [disputeEvidence, setDisputeEvidence] = useState('');
 
-  // Start Local Webcam MediaStream
+  const stopMediaAndRtc = () => {
+    if (signalChannelRef.current && activeSession && currentUser) {
+      try {
+        signalChannelRef.current.postMessage({ type: 'LEAVE', from: currentUser.id });
+      } catch {
+        // ignore closed channel
+      }
+      signalChannelRef.current.close();
+      signalChannelRef.current = null;
+    }
+    if (peerConnRef.current) {
+      peerConnRef.current.close();
+      peerConnRef.current = null;
+    }
+    if (localStreamRef.current) {
+      localStreamRef.current.getTracks().forEach(t => t.stop());
+      localStreamRef.current = null;
+    }
+    setHasRemoteStream(false);
+    setPeerStatus('waiting');
+  };
+
+  // Start Local Webcam MediaStream (only when user joins a session)
   const startCamera = async () => {
     try {
       setCameraError(null);
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setCameraError('Camera/Microphone API is not available in this browser.');
+        return null;
+      }
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { width: 1280, height: 720, facingMode: 'user' },
         audio: true
@@ -84,24 +145,147 @@ export const LiveSessionRoom: React.FC = () => {
       localStreamRef.current = stream;
       if (localVideoRef.current) {
         localVideoRef.current.srcObject = stream;
-        localVideoRef.current.play();
+        await localVideoRef.current.play()?.catch?.(() => {});
       }
       setIsCamOn(true);
       setIsMicOn(true);
-    } catch (err: any) {
+      return stream;
+    } catch (err: unknown) {
       console.warn('Webcam stream error:', err);
       setCameraError('Webcam / Microphone access was blocked or not found. Please allow camera permissions.');
+      return null;
     }
   };
 
+  const handleJoinSession = async (session: LiveSession) => {
+    setActiveLiveSessionId(session.id);
+    setElapsedSeconds(0);
+    setIsInCall(true);
+    await startCamera();
+  };
+
+  const handleLeaveCall = () => {
+    stopMediaAndRtc();
+    setIsScreenSharing(false);
+    setIsInCall(false);
+  };
+
+  // Cleanup on unmount
   useEffect(() => {
-    startCamera();
     return () => {
-      if (localStreamRef.current) {
-        localStreamRef.current.getTracks().forEach(t => t.stop());
-      }
+      stopMediaAndRtc();
     };
   }, []);
+
+  // WebRTC Peer-to-Peer signaling via BroadcastChannel when in an active call
+  useEffect(() => {
+    if (!isInCall || !activeSession || !currentUser || typeof BroadcastChannel === 'undefined' || typeof RTCPeerConnection === 'undefined') {
+      return;
+    }
+
+    const roomChannel = new BroadcastChannel(`skillswap_webrtc_${activeSession.id}`);
+    signalChannelRef.current = roomChannel;
+
+    const createPeer = () => {
+      if (peerConnRef.current) {
+        peerConnRef.current.close();
+      }
+      const pc = new RTCPeerConnection({
+        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+      });
+
+      if (localStreamRef.current) {
+        localStreamRef.current.getTracks().forEach(track => {
+          pc.addTrack(track, localStreamRef.current!);
+        });
+      }
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate) {
+          roomChannel.postMessage({
+            type: 'ICE',
+            from: currentUser.id,
+            candidate: event.candidate.toJSON()
+          });
+        }
+      };
+
+      pc.ontrack = (event) => {
+        const [remoteStream] = event.streams;
+        if (remoteVideoRef.current && remoteStream) {
+          remoteVideoRef.current.srcObject = remoteStream;
+          remoteVideoRef.current.play()?.catch?.(() => {});
+          setHasRemoteStream(true);
+          setPeerStatus('connected');
+        }
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'connected') {
+          setPeerStatus('connected');
+        } else if (pc.connectionState === 'connecting') {
+          setPeerStatus('connecting');
+        } else if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
+          setPeerStatus('waiting');
+          setHasRemoteStream(false);
+        }
+      };
+
+      peerConnRef.current = pc;
+      return pc;
+    };
+
+    roomChannel.onmessage = async (event) => {
+      const msg = event.data;
+      if (!msg || msg.from === currentUser.id) return;
+
+      try {
+        if (msg.type === 'JOIN') {
+          setPeerStatus('connecting');
+          const pc = createPeer();
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          roomChannel.postMessage({
+            type: 'OFFER',
+            from: currentUser.id,
+            sdp: pc.localDescription
+          });
+        } else if (msg.type === 'OFFER') {
+          setPeerStatus('connecting');
+          const pc = createPeer();
+          await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          roomChannel.postMessage({
+            type: 'ANSWER',
+            from: currentUser.id,
+            sdp: pc.localDescription
+          });
+        } else if (msg.type === 'ANSWER' && peerConnRef.current) {
+          await peerConnRef.current.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+          setPeerStatus('connected');
+        } else if (msg.type === 'ICE' && peerConnRef.current && msg.candidate) {
+          await peerConnRef.current.addIceCandidate(new RTCIceCandidate(msg.candidate));
+        } else if (msg.type === 'LEAVE') {
+          setPeerStatus('waiting');
+          setHasRemoteStream(false);
+        }
+      } catch (err) {
+        console.warn('WebRTC signaling error:', err);
+      }
+    };
+
+    roomChannel.postMessage({ type: 'JOIN', from: currentUser.id });
+
+    return () => {
+      try {
+        roomChannel.postMessage({ type: 'LEAVE', from: currentUser.id });
+      } catch {
+        // ignore
+      }
+      roomChannel.close();
+    };
+  }, [isInCall, activeSession?.id, currentUser?.id]);
 
   // Toggle Camera
   const toggleCamera = () => {
@@ -230,13 +414,14 @@ export const LiveSessionRoom: React.FC = () => {
     return () => clearInterval(interval);
   }, [isCamOn, isCvEnabled]);
 
-  // Clock tick
+  // Clock tick (only while inside an active call)
   useEffect(() => {
+    if (!isInCall) return;
     const interval = setInterval(() => {
       setElapsedSeconds(prev => prev + 1);
     }, 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [isInCall]);
 
   const formatTime = (secs: number) => {
     const m = Math.floor(secs / 60);
@@ -291,113 +476,225 @@ export const LiveSessionRoom: React.FC = () => {
   const sessionTopic = activeSession?.topic || '1:1 Interactive Peer Tutoring';
   const pointsStake = activeSession?.tokenAmount || 20;
 
-  return (
-    <div className="max-w-[1440px] mx-auto px-6 sm:px-8 md:px-12 py-6 space-y-6">
-
-      {/* ── 1. ONGOING ACTIVE LIVE VC ROOMS RAIL (PRD / USER REQUEST) ── */}
-      <div className="bg-white border-2 border-[#111111] p-5 space-y-3">
-        <div className="flex items-center justify-between border-b border-[#e5e5e5] pb-3">
-          <div className="flex items-center gap-2">
-            <Radio className="w-4 h-4 text-[#d30005] animate-pulse" />
-            <h2 className="font-display text-xl uppercase tracking-wider text-[#111111] leading-none">
-              ONGOING CAMPUS LIVE VC ROOMS ({liveSessions.length > 0 ? liveSessions.length : 1})
-            </h2>
+  // ── LOBBY VIEW: Upcoming / Ongoing Sessions & Requested Sessions ──
+  if (!isInCall) {
+    return (
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-8 md:px-12 py-8 space-y-8 pb-16">
+        <div className="border-b border-[#111111] pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#707072] mb-2">
+              <Radio className="w-3.5 h-3.5 text-[#d30005]" />
+              <span>LIVE VIDEO LOBBY</span>
+            </div>
+            <h1 className="font-display text-4xl sm:text-5xl text-[#111111] uppercase tracking-tight leading-none">
+              UPCOMING & REQUESTED SESSIONS
+            </h1>
+            <p className="text-xs sm:text-sm text-[#4b4b4d] mt-1">
+              Select an ongoing or upcoming session to join the 1:1 live video room and connect with your peer.
+            </p>
           </div>
-          <span className="text-[10px] font-mono uppercase text-[#707072]">
-            1:1 Uncompressed Video & Whiteboard
-          </span>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => setCurrentTab('requests')}
+              className="btn-secondary !py-2 !px-4 text-xs font-bold uppercase"
+            >
+              View All Requests ({requestedSessions.length})
+            </button>
+            <button
+              onClick={() => setCurrentTab('search')}
+              className="btn-primary !py-2 !px-4 text-xs font-bold uppercase"
+            >
+              Find Peer Mentors
+            </button>
+          </div>
         </div>
 
-        {/* Live Rooms List */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-1">
-          
-          {/* Primary Active Room */}
-          <div className="p-4 bg-[#111111] text-white flex flex-col justify-between space-y-3">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="bg-[#d30005] text-white text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
-                  🔴 Active Room (Now)
-                </span>
-                <span className="text-[10px] font-mono text-emerald-400">⚡ {pointsStake} SP</span>
-              </div>
-              <h3 className="font-bold text-sm text-white mt-2 line-clamp-1">{sessionTopic}</h3>
-              <p className="text-xs text-[#cacacb] mt-0.5">
-                Host: {activeSession?.teacherName || currentUser?.name} · Peer: {activeSession?.learnerName || otherPeer?.name || 'Peer Mentor'}
-              </p>
-            </div>
-
-            <div className="pt-2 border-t border-[#39393b] flex items-center justify-between">
-              <span className="text-[10px] font-mono text-[#9e9ea0]">Duration: {formatTime(elapsedSeconds)}</span>
-              <button
-                onClick={() => {
-                  if (activeSession) setActiveLiveSessionId(activeSession.id);
-                  startCamera();
-                }}
-                className="bg-white text-[#111111] text-xs font-bold uppercase px-3 py-1 rounded-full hover:bg-[#e5e5e5] transition-all"
-              >
-                In Call (Active)
-              </button>
-            </div>
+        {/* Upcoming & Ongoing Scheduled Sessions */}
+        <section aria-labelledby="upcoming-sessions-heading" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 id="upcoming-sessions-heading" className="font-display text-2xl uppercase tracking-wider text-[#111111]">
+              UPCOMING & ONGOING SESSIONS ({upcomingSessions.length})
+            </h2>
+            <span className="text-xs font-mono text-[#707072]">Host & Learner Peer-to-Peer Room</span>
           </div>
 
-          {/* Secondary Live Sessions (if any other booked calls exist) */}
-          {liveSessions.filter(s => s.id !== activeSession?.id).map(sess => (
-            <div key={sess.id} className="p-4 bg-[#f5f5f5] border border-[#e5e5e5] flex flex-col justify-between space-y-3">
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="bg-[#007d48] text-white text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full">
-                    ● Upcoming Room
-                  </span>
-                  <span className="text-[10px] font-mono text-[#111111] font-bold">⚡ {sess.tokenAmount} SP</span>
-                </div>
-                <h3 className="font-bold text-sm text-[#111111] mt-2 line-clamp-1">{sess.topic}</h3>
-                <p className="text-xs text-[#707072] mt-0.5">
-                  Host: {sess.teacherName} · Learner: {sess.learnerName}
-                </p>
-              </div>
-
-              <div className="pt-2 border-t border-[#cacacb] flex items-center justify-between">
-                <span className="text-[10px] font-mono text-[#707072]">Scheduled 60m</span>
-                <button
-                  onClick={() => {
-                    setActiveLiveSessionId(sess.id);
-                    startCamera();
-                  }}
-                  className="btn-primary !py-1 !px-3 text-xs font-bold uppercase"
-                >
-                  Join This VC
+          {upcomingSessions.length === 0 ? (
+            <div className="p-8 bg-[#f5f5f5] border border-[#e5e5e5] text-center space-y-3">
+              <Video className="w-10 h-10 text-[#707072] mx-auto" />
+              <h3 className="font-display text-2xl uppercase text-[#111111]">NO UPCOMING LIVE SESSIONS</h3>
+              <p className="text-xs text-[#707072] max-w-md mx-auto">
+                Accept a session request or book a mentor to schedule a 1:1 live video call.
+              </p>
+              <div className="flex justify-center gap-3 pt-2">
+                <button onClick={() => setCurrentTab('search')} className="btn-primary text-xs font-bold uppercase">
+                  Browse Mentors
+                </button>
+                <button onClick={() => setCurrentTab('requests')} className="btn-secondary text-xs font-bold uppercase">
+                  Open Requests
                 </button>
               </div>
             </div>
-          ))}
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {upcomingSessions.map(sess => {
+                const isHost = currentUser?.id === sess.teacherId;
+                return (
+                  <div
+                    key={sess.id}
+                    className="p-5 bg-white border-2 border-[#111111] flex flex-col justify-between space-y-4"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="bg-[#007d48] text-white text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full">
+                          {sess.status === 'in_progress' ? '● Ongoing / Ready' : '● Upcoming'}
+                        </span>
+                        <span className="text-xs font-mono font-bold text-[#111111]">⚡ {sess.tokenAmount} SP</span>
+                      </div>
+                      <h3 className="font-bold text-base text-[#111111] mt-3 line-clamp-1">{sess.topic}</h3>
+                      <p className="text-xs text-[#4b4b4d] mt-1">
+                        Host: <strong>{sess.teacherName}</strong> · Learner: <strong>{sess.learnerName}</strong>
+                      </p>
+                      <p className="text-[11px] font-mono text-[#707072] mt-1">
+                        Your role: {isHost ? 'Host (Mentor)' : 'Participant (Learner)'}
+                      </p>
+                    </div>
 
-        </div>
+                    <button
+                      onClick={() => handleJoinSession(sess)}
+                      className="w-full btn-primary !py-2.5 text-xs font-bold uppercase justify-center"
+                    >
+                      <Video className="w-4 h-4" />
+                      <span>{isHost ? 'Host & Join Live VC' : 'Join Live VC'}</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Requested Sessions List */}
+        <section aria-labelledby="requested-sessions-heading" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 id="requested-sessions-heading" className="font-display text-2xl uppercase tracking-wider text-[#111111]">
+              REQUESTED SESSIONS ({requestedSessions.length})
+            </h2>
+            <span className="text-xs font-mono text-[#707072]">Pending & Accepted Requests</span>
+          </div>
+
+          {requestedSessions.length === 0 ? (
+            <div className="p-6 bg-[#f5f5f5] border border-[#e5e5e5] text-center text-xs text-[#707072]">
+              No pending session requests right now.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {requestedSessions.map(req => {
+                const isTeacher = currentUser?.id === req.teacherId;
+                return (
+                  <div
+                    key={req.id}
+                    className="p-5 bg-[#f5f5f5] border border-[#e5e5e5] flex flex-col justify-between space-y-3"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span
+                          className={`text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full ${
+                            req.status === 'accepted'
+                              ? 'bg-[#007d48] text-white'
+                              : 'bg-amber-100 text-amber-800 border border-amber-300'
+                          }`}
+                        >
+                          {req.status}
+                        </span>
+                        <span className="text-xs font-mono font-bold text-[#111111]">⚡ {req.tokenPrice} SP</span>
+                      </div>
+                      <h3 className="font-bold text-sm text-[#111111] mt-2">{req.skillName}</h3>
+                      <p className="text-xs text-[#4b4b4d] mt-1">
+                        Mentor: {req.teacherName} · Learner: {req.learnerName}
+                      </p>
+                      <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#707072] mt-1">
+                        <Calendar className="w-3.5 h-3.5" />
+                        <span>{req.requestedDate} · {req.requestedTime}</span>
+                      </div>
+                    </div>
+
+                    {(req.status === 'pending_teacher' || req.status === 'pending_teacher_counter') && isTeacher ? (
+                      <button
+                        onClick={() => acceptSessionRequest(req.id)}
+                        className="w-full btn-primary !py-2 text-xs font-bold uppercase justify-center"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Accept & Schedule VC</span>
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => setCurrentTab('requests')}
+                        className="w-full btn-secondary !py-2 text-xs font-bold uppercase justify-center"
+                      >
+                        {req.status === 'accepted' ? 'Open in Requests' : 'Waiting for Approval'}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </div>
+    );
+  }
 
-      {/* ── 2. TOP ROOM STATUS & CONTROLS BAR ── */}
+  return (
+    <div className="max-w-[1440px] mx-auto px-6 sm:px-8 md:px-12 py-6 space-y-6">
+
+      {/* ── 1. TOP ROOM STATUS & CONTROLS BAR ── */}
       <div className="bg-[#111111] text-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-3 h-3 rounded-full bg-[#d30005] animate-ping" />
+          <button
+            onClick={handleLeaveCall}
+            aria-label="Back to session lobby"
+            className="p-2 rounded-full bg-[#262626] hover:bg-[#39393b] text-white transition-all"
+            title="Leave room and return to lobby"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <div className={`w-3 h-3 rounded-full ${peerStatus === 'connected' ? 'bg-emerald-400' : 'bg-[#d30005] animate-ping'}`} />
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-display text-xl uppercase tracking-wider text-white leading-none">
-                CONNECTED: {sessionTopic}
+                {sessionTopic}
               </span>
               <span className="badge-tokens text-xs font-mono">
                 ⚡ {pointsStake} SkillPoints in Escrow
               </span>
+              <span
+                aria-live="polite"
+                className={`text-[10px] font-mono px-2.5 py-0.5 rounded-full uppercase ${
+                  peerStatus === 'connected'
+                    ? 'bg-[#007d48] text-white'
+                    : peerStatus === 'connecting'
+                    ? 'bg-amber-600 text-white'
+                    : 'bg-[#262626] text-[#cacacb] border border-[#39393b]'
+                }`}
+              >
+                {peerStatus === 'connected'
+                  ? `Connected with ${otherPeerName}`
+                  : peerStatus === 'connecting'
+                  ? `Connecting to ${otherPeerName}...`
+                  : `Waiting for ${otherPeerName} to join`}
+              </span>
             </div>
             <div className="text-xs font-mono text-[#cacacb] mt-0.5">
-              Host: {currentUser?.name} & {otherPeer?.name || 'Peer Mentee'}
+              Host: {activeSession?.teacherName || currentUser?.name} · Learner: {activeSession?.learnerName || otherPeerName}
             </div>
           </div>
         </div>
 
         {/* Elapsed Timer & Controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => setIsCvEnabled(!isCvEnabled)}
+            aria-pressed={isCvEnabled}
             className={`px-3 py-1.5 rounded-full text-xs font-mono border transition-all flex items-center gap-1.5 ${
               isCvEnabled ? 'bg-[#007d48] text-white border-emerald-400' : 'bg-[#262626] text-[#cacacb] border-[#39393b]'
             }`}
@@ -493,17 +790,34 @@ export const LiveSessionRoom: React.FC = () => {
               </div>
             )}
 
-            {/* In-Call Peer Picture-in-Picture */}
+            {/* In-Call Peer Picture-in-Picture (Live WebRTC Stream or Waiting Fallback) */}
             <div className="absolute bottom-4 right-4 w-36 sm:w-44 aspect-video bg-[#262626] border-2 border-white shadow-2xl overflow-hidden flex flex-col items-center justify-center text-center p-2">
-              <img
-                src={otherPeer?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80'}
-                alt="Peer"
-                className="w-10 h-10 rounded-full object-cover border border-white mb-1"
+              <video
+                ref={remoteVideoRef}
+                autoPlay
+                playsInline
+                className={`w-full h-full object-cover ${hasRemoteStream ? '' : 'hidden'}`}
               />
-              <span className="text-[10px] font-bold text-white truncate max-w-full">
-                {otherPeer?.name || 'Peer Mentor'}
-              </span>
-              <span className="text-[8px] font-mono text-emerald-400">● Connected (Live)</span>
+              {!hasRemoteStream && (
+                <>
+                  <img
+                    src={otherPeer?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80'}
+                    alt={otherPeerName}
+                    className="w-10 h-10 rounded-full object-cover border border-white mb-1"
+                  />
+                  <span className="text-[10px] font-bold text-white truncate max-w-full">
+                    {otherPeerName}
+                  </span>
+                  <span className="text-[8px] font-mono text-amber-300">
+                    {peerStatus === 'connecting' ? '● Connecting...' : '○ Waiting for peer'}
+                  </span>
+                </>
+              )}
+              {hasRemoteStream && (
+                <span className="absolute bottom-1 left-1.5 bg-black/70 text-[9px] font-mono text-emerald-400 px-1.5 py-0.5 rounded">
+                  ● {otherPeerName}
+                </span>
+              )}
             </div>
           </div>
 
@@ -524,6 +838,8 @@ export const LiveSessionRoom: React.FC = () => {
           <div className="bg-[#f5f5f5] border border-[#e5e5e5] p-3 flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={toggleMic}
+              aria-label={isMicOn ? 'Mute Microphone' : 'Unmute Microphone'}
+              aria-pressed={!isMicOn}
               className={`btn-icon-circular ${!isMicOn ? '!bg-[#d30005] !text-white' : ''}`}
               title={isMicOn ? 'Mute Microphone' : 'Unmute Microphone'}
             >
@@ -532,6 +848,8 @@ export const LiveSessionRoom: React.FC = () => {
 
             <button
               onClick={toggleCamera}
+              aria-label={isCamOn ? 'Turn Camera Off' : 'Turn Camera On'}
+              aria-pressed={!isCamOn}
               className={`btn-icon-circular ${!isCamOn ? '!bg-[#d30005] !text-white' : ''}`}
               title={isCamOn ? 'Turn Camera Off' : 'Turn Camera On'}
             >
@@ -705,9 +1023,9 @@ export const LiveSessionRoom: React.FC = () => {
 
       {/* ── MODAL: COMPLETE SESSION & ESCROW RELEASE ── */}
       {isReviewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div role="dialog" aria-modal="true" aria-labelledby="review-modal-title" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
           <div className="bg-white border-2 border-[#111111] p-6 sm:p-8 max-w-lg w-full space-y-4 shadow-2xl">
-            <h2 className="font-display text-2xl uppercase tracking-wider text-[#111111]">
+            <h2 id="review-modal-title" className="font-display text-2xl uppercase tracking-wider text-[#111111]">
               COMPLETE SESSION & RELEASE ESCROW
             </h2>
             <p className="text-xs text-[#4b4b4d]">
@@ -768,9 +1086,9 @@ export const LiveSessionRoom: React.FC = () => {
 
       {/* ── MODAL: DISPUTE ESCROW ── */}
       {isDisputeModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div role="dialog" aria-modal="true" aria-labelledby="dispute-modal-title" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
           <div className="bg-white border-2 border-[#d30005] p-6 sm:p-8 max-w-lg w-full space-y-4 shadow-2xl">
-            <h2 className="font-display text-2xl uppercase tracking-wider text-[#d30005]">
+            <h2 id="dispute-modal-title" className="font-display text-2xl uppercase tracking-wider text-[#d30005]">
               LOG CAMPUS SESSION DISPUTE
             </h2>
             <p className="text-xs text-[#4b4b4d]">

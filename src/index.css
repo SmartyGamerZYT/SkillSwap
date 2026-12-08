@@ -1,0 +1,272 @@
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-ink: #111111;
+    --color-on-primary: #ffffff;
+    --color-canvas: #ffffff;
+    --color-soft-cloud: #f5f5f5;
+    --color-charcoal: #39393b;
+    --color-ash: #4b4b4d;
+    --color-mute: #707072;
+    --color-stone: #9e9ea0;
+    --color-hairline: #cacacb;
+    --color-hairline-soft: #e5e5e5;
+    --color-sale: #d30005;
+    --color-sale-deep: #780700;
+    --color-success: #007d48;
+    --color-success-bright: #1eaa52;
+    --color-info: #1151ff;
+    --color-info-deep: #0034e3;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  /* Display campaign tier: Bebas Neue uppercase */
+  .font-display, .display-campaign {
+    font-family: 'Bebas Neue', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: clamp(2.5rem, 6vw, 6rem);
+    font-weight: 400;
+    line-height: 0.92;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  h1 {
+    font-size: clamp(1.75rem, 3.5vw, 2rem);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  p {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.55;
+    color: var(--color-charcoal);
+  }
+}
+
+/* ========================================================
+   DESIGN-AKTC COMPONENT SPECIFICATIONS
+   ======================================================== */
+
+/* button-primary */
+.btn-primary {
+  background-color: #111111;
+  color: #ffffff;
+  font-family: "Helvetica Now Text Medium", "Helvetica Neue", Inter, Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  border-radius: 9999px;
+  padding: 12px 32px;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #111111;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  user-select: none;
+}
+.btn-primary:hover {
+  background-color: #262626;
+  border-color: #262626;
+}
+.btn-primary:active {
+  opacity: 0.5;
+  transform: scale(0.97);
+}
+
+/* button-secondary */
+.btn-secondary {
+  background-color: #f5f5f5;
+  color: #111111;
+  font-family: "Helvetica Now Text Medium", "Helvetica Neue", Inter, Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  border-radius: 9999px;
+  padding: 12px 32px;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #e5e5e5;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+  user-select: none;
+}
+.btn-secondary:hover {
+  background-color: #e5e5e5;
+}
+.btn-secondary:active {
+  opacity: 0.5;
+  transform: scale(0.97);
+}
+
+/* button-outline-on-image */
+.btn-outline-on-image {
+  background-color: #ffffff;
+  color: #111111;
+  font-family: "Helvetica Now Text Medium", "Helvetica Neue", Inter, Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  border-radius: 9999px;
+  padding: 12px 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  user-select: none;
+}
+.btn-outline-on-image:hover {
+  background-color: #f5f5f5;
+}
+
+/* button-icon-circular */
+.btn-icon-circular {
+  background-color: #f5f5f5;
+  color: #111111;
+  border-radius: 9999px;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e5e5e5;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.btn-icon-circular:hover {
+  background-color: #111111;
+  color: #ffffff;
+  border-color: #111111;
+}
+
+/* search-pill */
+.search-pill {
+  background-color: #f5f5f5;
+  color: #111111;
+  font-family: "Helvetica Now Text", "Helvetica Neue", Inter, Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  border-radius: 24px;
+  padding: 8px 16px;
+  height: 40px;
+  border: 1.5px solid transparent;
+  outline: none;
+  transition: all 0.2s ease;
+}
+.search-pill:focus {
+  background-color: #ffffff;
+  border: 2px solid #111111;
+  box-shadow: 0 0 0 12px #f5f5f5;
+}
+
+/* filter-chip */
+.filter-chip {
+  background-color: #ffffff;
+  color: #111111;
+  font-family: "Helvetica Now Text Medium", "Helvetica Neue", Inter, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  border: 1px solid #cacacb;
+  border-radius: 9999px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.filter-chip:hover {
+  border-color: #111111;
+}
+.filter-chip.active {
+  background-color: #111111;
+  color: #ffffff;
+  border-color: #111111;
+}
+
+/* product-card per DESIGN-AKTC (0 radius, 0 shadow, flat) */
+.product-card {
+  background-color: #ffffff;
+  color: #111111;
+  border-radius: 0px;
+  padding: 0px;
+  border: 1px solid #e5e5e5;
+  transition: border-color 0.15s ease;
+}
+.product-card:hover {
+  border-color: #111111;
+}
+
+.badge-tokens {
+  background-color: #111111;
+  color: #ffffff;
+  border-radius: 9999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Print Styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .resume-print-area {
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}

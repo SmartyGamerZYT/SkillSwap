@@ -113,13 +113,8 @@ export const DashboardView: React.FC = () => {
             <span className="text-[#9e9ea0]">OWN YOUR MASTERY.</span>
           </h1>
 
-<<<<<<< HEAD
           <p className="text-sm sm:text-base text-[#cacacb] max-w-xl leading-relaxed">
             1:1 peer tutoring, live video sessions, focus tracking, and instant credit rewards.
-=======
-          <p className="text-sm sm:text-base text-[#cacacb] max-w-2xl leading-relaxed">
-            Direct 1:1 verified student tutoring, uncompressed peer video calling, webcam AI vision focus verification, and instant SkillPoints settlement. Zero intermediaries.
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
           </p>
 
           {/* Action CTAs: Pill Buttons */}
@@ -204,16 +199,8 @@ export const DashboardView: React.FC = () => {
             </div>
             <div>
               <h2 className="font-display text-2xl sm:text-3xl uppercase tracking-wider text-[#111111] leading-none">
-<<<<<<< HEAD
                 RECOMMENDED FOR YOU
               </h2>
-=======
-                AI RECOMMENDATION ENGINE
-              </h2>
-              <span className="text-[10px] font-mono text-[#707072] uppercase tracking-widest block mt-1">
-                GROQ CLOUD LLAMA 3.3 70B VERSATILE · CAMPUS SKILL-GAP MATCHER
-              </span>
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
             </div>
           </div>
 
@@ -228,11 +215,7 @@ export const DashboardView: React.FC = () => {
         {isLoadingRecs ? (
           <div className="py-10 text-center text-xs text-[#707072] font-mono animate-pulse space-y-2">
             <Sparkles className="w-6 h-6 text-amber-500 mx-auto animate-spin" />
-<<<<<<< HEAD
             <div>Finding best peer matches...</div>
-=======
-            <div>Computing skill affinities and peer pairings via Groq AI...</div>
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
           </div>
         ) : aiRecData ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -350,15 +333,9 @@ export const DashboardView: React.FC = () => {
         {filteredPeers.length === 0 ? (
           <div className="p-10 text-center bg-[#f5f5f5] border border-[#e5e5e5] space-y-4">
             <Users className="w-10 h-10 text-[#707072] mx-auto" />
-<<<<<<< HEAD
             <h3 className="font-display text-2xl uppercase text-[#111111]">NO PEERS YET</h3>
             <p className="text-xs text-[#707072] max-w-md mx-auto leading-relaxed">
               Create another student profile to test 1:1 peer tutoring.
-=======
-            <h3 className="font-display text-2xl uppercase text-[#111111]">NO PEER TEACHERS IN THIS DOMAIN YET</h3>
-            <p className="text-xs text-[#707072] max-w-md mx-auto leading-relaxed">
-              All demo pre-loaded accounts have been removed. Register another student account on your browser to simulate live exchange!
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
             </p>
             <button
               onClick={() => setIsAuthModalOpen(true)}
@@ -443,24 +420,12 @@ export const DashboardView: React.FC = () => {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <Camera className="w-7 h-7 text-emerald-400" />
-<<<<<<< HEAD
             </div>
             <h3 className="font-display text-2xl uppercase tracking-wider text-white">
               FOCUS MONITOR
             </h3>
             <p className="text-xs text-[#9e9ea0] leading-relaxed">
               Track study sprints and earn credits for deep work.
-=======
-              <span className="text-[10px] font-mono uppercase tracking-widest text-[#9e9ea0] border border-[#39393b] px-2 py-0.5 rounded-full">
-                VISION AI
-              </span>
-            </div>
-            <h3 className="font-display text-2xl uppercase tracking-wider text-white">
-              AI CAMERA FOCUS MONITOR
-            </h3>
-            <p className="text-xs text-[#9e9ea0] leading-relaxed">
-              Verify your attentiveness during Pomodoro study sprints. Real-time vision tracking and token rewards for completed deep work.
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
             </p>
           </div>
 
@@ -478,24 +443,12 @@ export const DashboardView: React.FC = () => {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <Video className="w-7 h-7 text-[#d30005]" />
-<<<<<<< HEAD
             </div>
             <h3 className="font-display text-2xl uppercase tracking-wider text-[#111111]">
               LIVE VIDEO ROOM
             </h3>
             <p className="text-xs text-[#707072] leading-relaxed">
               1:1 video calls with screen sharing and whiteboard notes.
-=======
-              <span className="text-[10px] font-mono uppercase tracking-widest text-[#707072] border border-[#cacacb] px-2 py-0.5 rounded-full">
-                WEBRTC LIVE
-              </span>
-            </div>
-            <h3 className="font-display text-2xl uppercase tracking-wider text-[#111111]">
-              LIVE 1:1 VIDEO & BOARD
-            </h3>
-            <p className="text-xs text-[#707072] leading-relaxed">
-              1:1 peer video calling with screen sharing, interactive whiteboard notes, camera mirror flip, and escrow token safety.
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
             </p>
           </div>
 
@@ -513,24 +466,12 @@ export const DashboardView: React.FC = () => {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <FileText className="w-7 h-7 text-[#1151ff]" />
-<<<<<<< HEAD
             </div>
             <h3 className="font-display text-2xl uppercase tracking-wider text-[#111111]">
               RESUME BUILDER
             </h3>
             <p className="text-xs text-[#707072] leading-relaxed">
               Generate a resume from your verified skills and sessions.
-=======
-              <span className="text-[10px] font-mono uppercase tracking-widest text-[#707072] border border-[#cacacb] px-2 py-0.5 rounded-full">
-                GROQ AI
-              </span>
-            </div>
-            <h3 className="font-display text-2xl uppercase tracking-wider text-[#111111]">
-              AI RESUME COMPILER
-            </h3>
-            <p className="text-xs text-[#707072] leading-relaxed">
-              Compile an industry-standard technical resume directly from your verified skills, teaching hours, and GitHub credentials.
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
             </p>
           </div>
 

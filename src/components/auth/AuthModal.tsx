@@ -141,25 +141,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <h1 className="font-display text-3xl md:text-4xl text-white uppercase leading-none mb-3">
               YOUR CAMPUS.<br />
               YOUR SKILLS.<br />
-<<<<<<< HEAD
               <span className="text-[#cacacb]">PEER LEARNING.</span>
             </h1>
 
             <p className="text-sm text-[#9e9ea0] leading-relaxed mb-6">
               Teach your best skills, earn credits, and join 1:1 live sessions.
-=======
-              <span className="text-[#cacacb]">ZERO PRE-LOADED DATA.</span>
-            </h1>
-
-            <p className="text-sm text-[#9e9ea0] leading-relaxed mb-6">
-              Connect directly with verified students. Teach your best skills, earn Tokens, and request live 1-on-1 peer sessions with interactive video & screen sharing.
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
             </p>
 
             <div className="space-y-3 border-t border-[#39393b] pt-5">
               <div className="flex items-center gap-3 text-xs text-[#cacacb]">
                 <div className="w-2 h-2 rounded-full bg-[#007d48]" />
-<<<<<<< HEAD
                 <span>+50 Credits Welcome Bonus</span>
               </div>
               <div className="flex items-center gap-3 text-xs text-[#cacacb]">
@@ -169,27 +160,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <div className="flex items-center gap-3 text-xs text-[#cacacb]">
                 <div className="w-2 h-2 rounded-full bg-white" />
                 <span>1:1 Video Calls & Skill Quizzes</span>
-=======
-                <span>+50 SkillPoints Welcome Grant + Verified Student Status</span>
-              </div>
-              <div className="flex items-center gap-3 text-xs text-[#cacacb]">
-                <div className="w-2 h-2 rounded-full bg-[#1151ff]" />
-                <span>Groq AI Recommendation & Focus Monitor</span>
-              </div>
-              <div className="flex items-center gap-3 text-xs text-[#cacacb]">
-                <div className="w-2 h-2 rounded-full bg-white" />
-                <span>Real-Time Multi-Account Tab Sync</span>
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
               </div>
             </div>
           </div>
 
           <div className="text-[11px] text-[#707072] font-mono mt-6">
-<<<<<<< HEAD
             SKILLSWAP · CAMPUS NETWORK
-=======
-            DESIGN-AKTC EDITORIAL SYSTEM · CAMPUS NETWORK
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
           </div>
         </div>
 

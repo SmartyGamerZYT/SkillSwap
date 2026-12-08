@@ -299,10 +299,7 @@ export type TransactionType =
   | 'WORKSHOP_PAYOUT'
   | 'TOKEN_BONUS'
   | 'FOCUS_REWARD'
-<<<<<<< HEAD
   | 'CREDIT_WITHDRAWAL'
-=======
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
   | 'ADMIN_ADJUSTMENT';
 
 export interface Transaction {

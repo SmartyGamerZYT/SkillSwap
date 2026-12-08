@@ -59,32 +59,16 @@ export const WalletView: React.FC = () => {
   const selectedMethodObj = WITHDRAW_METHODS.find(m => m.id === withdrawMethod) || WITHDRAW_METHODS[0];
 
   return (
-<<<<<<< HEAD
     <div className="max-w-[1440px] mx-auto px-6 sm:px-8 md:px-12 py-8 space-y-8 pb-16">
 
       {/* Header */}
       <div className="border-b border-hairline pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-=======
-    <div className="max-w-[1440px] mx-auto px-6 sm:px-8 md:px-12 py-8 space-y-10 pb-16">
-      
-      {/* Header */}
-      <div className="border-b border-hairline pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-mute mb-2">
-            <span>CAMPUS SKILLPOINTS LEDGER (PRD 3.12)</span>
-          </div>
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
           <h1 className="font-display text-4xl sm:text-6xl text-ink uppercase tracking-tight">
             WALLET & CREDITS
           </h1>
-<<<<<<< HEAD
           <p className="text-xs sm:text-sm text-mute mt-1">
             Manage your credits, escrow holds, and withdrawals.
-=======
-          <p className="text-xs sm:text-sm text-mute font-normal mt-1 max-w-2xl">
-            Append-only financial ledger for university peer learning. SkillPoints are strictly non-monetary, held in escrow during booked sessions, and released upon confirmed peer completion.
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
           </p>
         </div>
 

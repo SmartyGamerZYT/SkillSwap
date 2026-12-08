@@ -42,11 +42,7 @@ export const LeaderboardView: React.FC = () => {
       <div className="border-b border-[#111111] pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#707072] mb-2">
-<<<<<<< HEAD
             <span>CREDITS & RANKINGS</span>
-=======
-            <span>CAMPUS SKILLPOINTS & REPUTATION RANKINGS (PRD 3.13)</span>
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
           </div>
           <h1 className="font-display text-4xl sm:text-6xl text-[#111111] uppercase tracking-tight leading-none">
             CAMPUS LEADERBOARDS & RANKINGS

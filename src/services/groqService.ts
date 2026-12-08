@@ -1,12 +1,6 @@
 // Groq AI Service integration for SkillSwap
-<<<<<<< HEAD
 // Requests are proxied through /api/groq so API keys stay server-side.
 const GROQ_PROXY_URL = '/api/groq';
-=======
-// Powered by Groq Cloud API
-const GROQ_API_KEY = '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';
-const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
 
 export interface GroqMessage {
   role: 'system' | 'user' | 'assistant';
@@ -15,7 +9,6 @@ export interface GroqMessage {
 
 export async function callGroqChat(messages: GroqMessage[], temperature = 0.7, maxTokens = 1024): Promise<string> {
   try {
-<<<<<<< HEAD
     const response = await fetch(GROQ_PROXY_URL, {
       method: 'POST',
       headers: {
@@ -29,52 +22,11 @@ export async function callGroqChat(messages: GroqMessage[], temperature = 0.7, m
     });
 
     if (!response.ok) {
-=======
-    const response = await fetch(GROQ_API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${GROQ_API_KEY}`
-      },
-      body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
-        messages: messages,
-        temperature: temperature,
-        max_tokens: maxTokens
-      })
-    });
-
-    if (!response.ok) {
-      const errText = await response.text();
-      console.warn('Groq API returned error status:', response.status, errText);
-      // Try fallback to llama-3.1-8b-instant
-      const fallbackRes = await fetch(GROQ_API_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${GROQ_API_KEY}`
-        },
-        body: JSON.stringify({
-          model: 'llama-3.1-8b-instant',
-          messages: messages,
-          temperature: temperature,
-          max_tokens: maxTokens
-        })
-      });
-      if (fallbackRes.ok) {
-        const fallbackData = await fallbackRes.json();
-        return fallbackData.choices?.[0]?.message?.content || 'No response generated.';
-      }
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
       return 'AI engine is currently processing your request. Please try again.';
     }
 
     const data = await response.json();
-<<<<<<< HEAD
     return data.content || '';
-=======
-    return data.choices?.[0]?.message?.content || '';
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
   } catch (error) {
     console.error('Groq AI call failed:', error);
     return 'AI response could not be generated. Please check your connection.';

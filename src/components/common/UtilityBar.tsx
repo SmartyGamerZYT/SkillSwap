@@ -20,15 +20,8 @@ export const UtilityBar: React.FC = () => {
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5 text-white font-semibold">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-<<<<<<< HEAD
             SkillSwap
           </span>
-=======
-            SkillSwap Campus Network
-          </span>
-          <span className="text-slate-700 hidden md:inline">·</span>
-          <span className="text-slate-500 hidden md:inline">1 hr teaching ≈ 15–20 ⚡ tokens</span>
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
         </div>
 
         {/* Right: Auth actions */}

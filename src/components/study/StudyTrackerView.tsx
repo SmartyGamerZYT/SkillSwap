@@ -400,11 +400,7 @@ export const StudyTrackerView: React.FC = () => {
               <div className="text-center p-8 space-y-3">
                 <Camera className="w-12 h-12 text-[#707072] mx-auto opacity-60" />
                 <p className="text-xs text-[#9e9ea0]">
-<<<<<<< HEAD
                   Camera is off. Start a session to track focus.
-=======
-                  Camera is idle. Click <strong>"Start Session & Camera"</strong> to activate CV posture, sleep & phone detector.
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
                 </p>
               </div>
             )}

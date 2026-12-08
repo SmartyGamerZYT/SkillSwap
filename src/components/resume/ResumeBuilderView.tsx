@@ -79,22 +79,11 @@ export const ResumeBuilderView: React.FC = () => {
       {/* ── TOP CONTROL TOOLBAR (No-Print) ── */}
       <div className="no-print border-b border-[#111111] pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-<<<<<<< HEAD
           <h1 className="font-display text-4xl sm:text-5xl uppercase text-[#111111] leading-none">
             RESUME BUILDER
           </h1>
           <p className="text-xs sm:text-sm text-[#4b4b4d] mt-1">
             Generate and export your resume from verified skills and sessions.
-=======
-          <div className="text-xs font-mono uppercase tracking-widest text-[#707072] mb-1">
-            CAMPUS TECHNICAL PROFILE TO RESUME COMPILER
-          </div>
-          <h1 className="font-display text-4xl sm:text-5xl uppercase text-[#111111] leading-none">
-            TECHNICAL RESUME BUILDER
-          </h1>
-          <p className="text-xs sm:text-sm text-[#4b4b4d] mt-1">
-            Compiled directly from your verified skills, peer mentorship hours, and certifications. Zero watermark.
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
           </p>
         </div>
 

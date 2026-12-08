@@ -420,15 +420,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Listen for multi-tab BroadcastChannel & Storage events
   useEffect(() => {
-<<<<<<< HEAD
-    if (syncChannel) {
-      const handleSync = (event: MessageEvent) => {
-        reloadAllFromStorage();
-      };
-      syncChannel.addEventListener('message', handleSync);
-      return () => syncChannel.removeEventListener('message', handleSync);
-    }
-=======
     if (!syncChannel) return;
     const handleSync = (event: MessageEvent) => {
       const { type } = event.data ?? {};
@@ -437,7 +428,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     syncChannel.addEventListener('message', handleSync);
     return () => syncChannel.removeEventListener('message', handleSync);
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
   }, [reloadAllFromStorage]);
 
   useEffect(() => {
@@ -465,13 +455,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('skillswap_certificates', JSON.stringify(certificates));
     broadcastUpdate('FULL_SYNC');
   }, [certificates, broadcastUpdate]);
-<<<<<<< HEAD
-=======
-
-  useEffect(() => {
-    localStorage.setItem('skillswap_certificates', JSON.stringify(certificates));
-  }, [certificates]);
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
 
   useEffect(() => {
     localStorage.setItem('skillswap_requests', JSON.stringify(sessionRequests));
@@ -497,25 +480,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('skillswap_messages', JSON.stringify(messages));
     broadcastUpdate('FULL_SYNC');
   }, [messages, broadcastUpdate]);
-<<<<<<< HEAD
-=======
-
-  useEffect(() => {
-    localStorage.setItem('skillswap_live_sessions', JSON.stringify(liveSessions));
-  }, [liveSessions]);
-
-  useEffect(() => {
-    localStorage.setItem('skillswap_workshops', JSON.stringify(workshops));
-  }, [workshops]);
-
-  useEffect(() => {
-    localStorage.setItem('skillswap_conversations', JSON.stringify(conversations));
-  }, [conversations]);
-
-  useEffect(() => {
-    localStorage.setItem('skillswap_messages', JSON.stringify(messages));
-  }, [messages]);
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
 
   useEffect(() => {
     localStorage.setItem('skillswap_transactions', JSON.stringify(transactions));
@@ -567,40 +531,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     })
     .sort((a, b) => b.tokens - a.tokens)
     .map((item, index) => ({ ...item, rank: index + 1 }));
-<<<<<<< HEAD
-=======
-
-  useEffect(() => {
-    localStorage.setItem('skillswap_study_logs', JSON.stringify(studyLogs));
-  }, [studyLogs]);
-
-  useEffect(() => {
-    localStorage.setItem('skillswap_notifications', JSON.stringify(notifications));
-  }, [notifications]);
-
-  // Derive Dynamic Leaderboard from real users
-  const leaderboard: LeaderboardEntry[] = allUsers
-    .map((u) => {
-      const topSk = userSkills.find(s => s.userId === u.id)?.skillName || 'General Skills';
-      const verifiedCount = userSkills.filter(s => s.userId === u.id && s.isVerified).length;
-      return {
-        rank: 1,
-        userId: u.id,
-        userName: u.name,
-        userAvatar: u.avatar,
-        department: u.department,
-        topSkill: topSk,
-        tokens: u.tokens || u.walletBalance || 0,
-        karma: u.tokens || u.walletBalance || 0,
-        sessionsTaught: u.totalHoursTaught || 0,
-        rating: u.avgRating ?? 0.0,
-        verifiedSkillsCount: verifiedCount,
-        change: 'same' as const
-      };
-    })
-    .sort((a, b) => b.tokens - a.tokens)
-    .map((item, index) => ({ ...item, rank: index + 1 }));
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
 
   // Switch User Profile
   const setCurrentUserById = (userId: string) => {
@@ -918,11 +848,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAllUsers(prev => {
       const updated = prev.map(u => {
         if (u.id === req.learnerId) {
-<<<<<<< HEAD
-          const newBal = Math.max(0, (u.skillpoints ?? u.walletBalance ?? 50) - req.tokenPrice);
-=======
           const newBal = Math.max(0, (u.skillpoints ?? u.walletBalance ?? u.tokens ?? 50) - req.tokenPrice);
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
           return {
             ...u,
             walletBalance: newBal,
@@ -1583,7 +1509,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ]);
   };
 
-<<<<<<< HEAD
   const withdrawCredits = (amount: number, method: string, destination: string): { success: boolean; message: string } => {
     if (!currentUser) {
       return { success: false, message: 'Please sign in to withdraw credits.' };
@@ -1639,9 +1564,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     return { success: true, message: `${cleanAmount} ⚡ withdrawn successfully via ${method}.` };
   };
-
-=======
->>>>>>> 4d60385fac3849c6fcb03cf2f7780f2b5d0cbef8
   // Authentication handlers
   const loginUser = (email: string, password?: string): boolean => {
     const user = allUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
